@@ -517,8 +517,7 @@ function HRMonitor() {
           )}
         </section>
 
-        {hasDisplayedData && (
-          <>
+        <>
             <DashboardTabs
               overview={(
                 <section className="dashboard-workspace" aria-label="Current Metrics">
@@ -556,8 +555,7 @@ function HRMonitor() {
                 </section>
               )}
             />
-          </>
-        )}
+        </>
 
         {!isConnected && !error && !savedSession && (
           <div className="info-message">
