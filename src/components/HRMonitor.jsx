@@ -201,17 +201,22 @@ function HRMonitor() {
   useEffect(() => {
     if (!server) return;
 
-    const handleDisconnect = () => {
+    const handleGattDisconnect = () => {
       setIsConnected(false);
       setCurrentHR(0);
       setDeviceName('');
-      setError('Device disconnected');
+      setBatteryLevel(null);
+      setDeviceInfo({});
+      setSensorLocation(null);
+      setServer(null);
+      setCharacteristic(null);
+      setError('Sensor disconnected. Connect again to resume live measurements.');
     };
 
-    server.device.addEventListener('gattserverdisconnected', handleDisconnect);
+    server.device.addEventListener('gattserverdisconnected', handleGattDisconnect);
 
     return () => {
-      server.device.removeEventListener('gattserverdisconnected', handleDisconnect);
+      server.device.removeEventListener('gattserverdisconnected', handleGattDisconnect);
     };
   }, [server]);
 
@@ -280,7 +285,13 @@ function HRMonitor() {
       setCharacteristic(char);
       setIsConnected(true);
     } catch (err) {
-      setError(err.message || 'Failed to connect to heart rate monitor');
+      const disconnected = /GATT Server is disconnected|not connected|disconnected/i.test(err?.message || '');
+      setIsConnected(false);
+      setServer(null);
+      setCharacteristic(null);
+      setError(disconnected
+        ? 'Sensor disconnected during setup. Reconnect to resume live measurements.'
+        : (err.message || 'Failed to connect to heart rate monitor'));
       console.error('Connection error:', err);
     } finally {
       setIsConnecting(false);

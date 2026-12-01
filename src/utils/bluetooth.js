@@ -96,6 +96,10 @@ export async function connectToHeartRateMonitor() {
  * @returns {Promise<BluetoothRemoteGATTCharacteristic>} The characteristic being monitored
  */
 export async function startHeartRateNotifications(server, callback) {
+  if (!server?.connected) {
+    throw new Error('The heart-rate sensor is disconnected. Reconnect before starting measurements.');
+  }
+
   // Get heart rate service
   const service = await server.getPrimaryService(HEART_RATE_SERVICE_UUID);
 
@@ -125,11 +129,18 @@ export async function startHeartRateNotifications(server, callback) {
  */
 export async function stopHeartRateNotifications(characteristic) {
   if (characteristic) {
-    await characteristic.stopNotifications();
     const handler = notificationHandlers.get(characteristic);
     if (handler) {
       characteristic.removeEventListener('characteristicvaluechanged', handler);
       notificationHandlers.delete(characteristic);
+    }
+    // Disconnect events can arrive between the UI click and this cleanup.
+    // Removing our listener is still required, but stopNotifications() is a
+    // GATT operation and throws when the server has already gone away.
+    try {
+      await characteristic.stopNotifications();
+    } catch (error) {
+      if (!/disconnected|not connected|invalid state/i.test(error?.message || '')) throw error;
     }
   }
 }

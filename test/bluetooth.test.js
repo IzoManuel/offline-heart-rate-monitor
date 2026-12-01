@@ -20,9 +20,37 @@ test('removes the notification listener when monitoring stops', async () => {
     removeEventListener(_name, handler) { removed = handler; }
   };
   const server = {
+    connected: true,
     async getPrimaryService() { return { getCharacteristic: async () => characteristic }; }
   };
   await startHeartRateNotifications(server, () => {});
   await stopHeartRateNotifications(characteristic);
   assert.equal(removed, added);
+});
+
+test('cleans up a characteristic safely after its GATT server disconnects', async () => {
+  let removed = 0;
+  let stopped = 0;
+  const characteristic = {
+    async startNotifications() {},
+    addEventListener() {},
+    removeEventListener() { removed += 1; },
+    async stopNotifications() { stopped += 1; throw new Error('GATT Server is disconnected. Cannot perform GATT operations.'); }
+  };
+  const server = {
+    connected: true,
+    async getPrimaryService() { return { getCharacteristic: async () => characteristic }; }
+  };
+
+  await startHeartRateNotifications(server, () => {});
+  await stopHeartRateNotifications(characteristic);
+  assert.equal(removed, 1);
+  assert.equal(stopped, 1);
+});
+
+test('does not start notifications on a disconnected GATT server', async () => {
+  await assert.rejects(
+    () => startHeartRateNotifications({ connected: false }, () => {}),
+    /disconnected.*Reconnect/i
+  );
 });
