@@ -410,14 +410,16 @@ function HRMonitor() {
     return () => clearInterval(timer);
   }, [isConnected, sessionStartedAt]);
 
+  // History is independent of Bluetooth. Load it when the dashboard starts so
+  // the Trends tab is available before a sensor is connected, and keep it
+  // available after disconnecting.
   useEffect(() => {
-    if (isConnected || !savedSession) return;
     let active = true;
     loadChartPoints().then(points => {
       if (active) setChartPoints(points);
     });
     return () => { active = false; };
-  }, [isConnected, Boolean(savedSession)]);
+  }, []);
 
   useEffect(() => {
     if (!isConnected || !sessionStartedAt || heartRateStats.count === 0) return;
@@ -465,7 +467,7 @@ function HRMonitor() {
   const displayedDDFAExtrema = isConnected ? ddfaExtrema : savedSession?.ddfaExtrema;
   const displayedSDNNExtrema = isConnected ? sdnnExtrema : savedSession?.sdnnExtrema;
   const displayedBRPMExtrema = isConnected ? brpmExtrema : savedSession?.brpmExtrema;
-  const hasDisplayedData = isConnected || Boolean(savedSession);
+  const hasDisplayedData = isConnected || Boolean(savedSession) || chartPoints.length > 0;
   const scopedAverage = key => averageScope.values[key];
   const screenReaderSnapshot = {
     ddfaAlpha10: displayedResults?.ddfa?.alpha10 ?? displayedResults?.ddfaAlpha10,
